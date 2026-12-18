@@ -46,13 +46,22 @@ PRUNE=(-path "$OPENVPN_DIR/run" -o -path "$OPENVPN_DIR/log")
 MANAGED=()
 for name in server.conf config clients staticclients pki; do
   PRUNE+=(-o -path "$OPENVPN_DIR/$name")
-  [ ! -e "$OPENVPN_DIR/$name" ] || MANAGED+=("$OPENVPN_DIR/$name")
+  [ -e "$OPENVPN_DIR/$name" ] || continue
+  # A read-only mount, such as server.conf:ro, keeps its permissions. The UI cannot save it.
+  if [ ! -w "$OPENVPN_DIR/$name" ]; then
+    echo "INFO: $OPENVPN_DIR/$name is not writable, for example mounted :ro. Its permissions are left unchanged."
+    continue
+  fi
+  MANAGED+=("$OPENVPN_DIR/$name")
 done
 find "$OPENVPN_DIR" \( "${PRUNE[@]}" \) -prune -o ! -type l -exec chmod g-w {} + ||
   echo "WARNING: could not remove group write below $OPENVPN_DIR"
 # Certificate scripts run as the web user and need to read and write the PKI, including ca.key.
-find "${MANAGED[@]}" /usr/share/easy-rsa "${UNLINKED[@]}" -exec chgrp openvpn-ui {} + -exec chmod g+rwX {} + ||
-  echo "WARNING: could not grant openvpn-ui access to all managed paths"
+# Two separate runs: busybox find skips the next -exec {} + once the previous one fails.
+find "${MANAGED[@]}" /usr/share/easy-rsa "${UNLINKED[@]}" -exec chgrp openvpn-ui {} + ||
+  echo "WARNING: could not give all managed paths to the openvpn-ui group"
+find "${MANAGED[@]}" /usr/share/easy-rsa "${UNLINKED[@]}" -exec chmod g+rwX {} + ||
+  echo "WARNING: could not grant openvpn-ui group access to all managed paths"
 
 # Earlier versions used UID and GID 1000, which often belong to the host user. The
 # web user now has an ID without a host account, so the host user loses this access.
