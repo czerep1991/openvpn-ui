@@ -1,5 +1,5 @@
 # ---- Stage 1: Build openvpn-ui binary ----
-FROM golang:1.26.10-alpine AS builder
+FROM golang:1.26.12-alpine@sha256:4d2cf55d41880773be5cf6ad35fbdd53d3555d44e476a7892594482eac973bbe AS builder
 
 RUN apk add --no-cache gcc musl-dev git
 
@@ -8,7 +8,7 @@ COPY . .
 RUN CGO_ENABLED=1 go build -mod=vendor -o openvpn-ui .
 
 # ---- Stage 2: Build qrencode ----
-FROM golang:1.26.10-alpine AS qrencode-builder
+FROM golang:1.26.12-alpine@sha256:4d2cf55d41880773be5cf6ad35fbdd53d3555d44e476a7892594482eac973bbe AS qrencode-builder
 
 RUN apk add --no-cache git
 RUN git clone --depth 1 --branch v0.2.0 https://github.com/OZON08/qrencode /app/qrencode
@@ -17,12 +17,15 @@ WORKDIR /app/qrencode
 RUN go build -o qrencode main.go
 
 # ---- Stage 3: Final image ----
-FROM alpine:latest
+# Pinned by version and digest, updated through Dependabot pull requests.
+FROM alpine:3.25.1@sha256:deacde40308b959536d03736c06b3d40e090189155a25fe244ec5c606cf9dc2e
 LABEL maintainer="OZON08 <65833863+OZON08@users.noreply.github.com>"
 
 WORKDIR /opt
 
+# apk upgrade applies package fixes released after the pinned base image.
 RUN apk update \
+    && apk upgrade --no-cache \
     && apk add --update-cache \
        bash \
        easy-rsa \
