@@ -10,6 +10,8 @@ on:
 
 jobs:
   update-description:
+    # Needs the Docker Hub secrets of OZON08, so forks skip it.
+    if: github.repository == 'OZON08/openvpn-ui'
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
