@@ -57,8 +57,8 @@ Nieudany cron nie daje innego sygnału niż mail z GitHub Actions. Włącz powia
 ## Jednorazowa konfiguracja forka
 
 - Actions: włączyć w zakładce Actions forka. Workflowy z `schedule` w forku są domyślnie wyłączone.
-- Pakiet GHCR: po pierwszej publikacji pakiet `openvpn-ui` jest **prywatny**. Trzeba go przełączyć ręcznie: profil → Packages → openvpn-ui → Package settings → Change visibility → Public. Tokenem z workflowu nie da się tego zrobić.
-- Dependabot: sprawdzić w Settings → Code security, czy version updates i security updates są włączone w forku.
+- Pakiet GHCR: `openvpn-ui` dziedziczy widoczność publicznego repo, więc od pierwszej publikacji (2026-12-18) jest publiczny i serwer pobiera obraz bez logowania. Gdyby pakiet powstał od nowa jako prywatny, przełącz go w profil → Packages → openvpn-ui → Package settings → Change visibility.
+- Dependabot: w forku jest domyślnie wyłączony. Alerty i security updates włączono przez API 2026-12-18 (`gh api -X PUT repos/czerep1991/openvpn-ui/vulnerability-alerts` i `…/automated-security-fixes`). Version updates (`.github/dependabot.yml`) trzeba włączyć w Settings → Code security → Dependabot version updates, bo nie ma do tego API.
 - Token `gh` do pushowania zmian w `.github/workflows/` potrzebuje zakresu `workflow`: `gh auth refresh -h github.com -s workflow`.
 
 ## Obraz po merge'u
