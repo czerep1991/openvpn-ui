@@ -1,0 +1,185 @@
+# Fork workflow: rebuilds the image every week, so Alpine and Go fixes reach it
+# without a code change. The image is pushed to GHCR only after the Go checks,
+# the start test and the Trivy gate pass.
+name: Build, scan and publish image
+
+on:
+  push:
+    branches:
+      - main
+  pull_request:
+    branches:
+      - main
+  schedule:
+    # Mondays 04:23 UTC
+    - cron: "23 4 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: build-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  IMAGE: ghcr.io/${{ github.repository }}
+  TRIVY_VERSION: v0.77.0
+  GOVULNCHECK_VERSION: v1.11.0
+
+jobs:
+  go-checks:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up Go
+        uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: go.mod
+          # Modules are vendored, there is nothing to download.
+          cache: false
+
+      # Dependabot bumps the go directive and the golang image separately.
+      - name: Go version matches the build image
+        run: |
+          mod=$(sed -n 's/^go \([0-9.]*\)$/\1/p' go.mod)
+          images=$(sed -n 's/^FROM golang:\([0-9.]*\)-alpine.*/\1/p' Dockerfile.ci | sort -u)
+          echo "go.mod: $mod, Dockerfile.ci: $images"
+          [ -n "$mod" ] && [ "$images" = "$mod" ] || {
+            echo "::error::go directive in go.mod ($mod) differs from the golang image in Dockerfile.ci ($images)"
+            exit 1
+          }
+
+      - name: go vet
+        run: go vet -mod=vendor ./...
+
+      - name: go test
+        run: go test -mod=vendor ./...
+
+      - name: govulncheck
+        run: go run "golang.org/x/vuln/cmd/govulncheck@${GOVULNCHECK_VERSION}" ./...
+
+  image:
+    needs: go-checks
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+      security-events: write
+    env:
+      PUBLISH: ${{ github.event_name != 'pull_request' && github.ref == 'refs/heads/main' }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Version
+        id: version
+        # Upstream tags its releases on side branches, so main has no matching tag.
+        # The first CHANGELOG heading names the version main is working towards.
+        run: |
+          version=$(sed -n 's/^## \[\([0-9][^]]*\)\].*/\1/p' CHANGELOG.md | head -n 1)
+          echo "upstream=${version:-0.0.0}" >> "$GITHUB_OUTPUT"
+          echo "date=$(date -u +%Y%m%d)" >> "$GITHUB_OUTPUT"
+
+      - name: Docker metadata
+        id: meta
+        uses: docker/metadata-action@dc802804100637a589fabce1cb79ff13a1411302 # v6.2.0
+        with:
+          images: ${{ env.IMAGE }}
+          tags: |
+            type=raw,value=${{ steps.version.outputs.upstream }}-${{ steps.version.outputs.date }}
+            type=raw,value=latest
+            type=sha,prefix=sha-,format=short
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+
+      # No build cache: a cached layer would keep the packages of the previous build.
+      - name: Build
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: .
+          file: ./Dockerfile.ci
+          platforms: linux/amd64
+          pull: true
+          no-cache: true
+          load: true
+          push: false
+          provenance: false
+          sbom: false
+          tags: |
+            openvpn-ui:ci
+            ${{ steps.meta.outputs.tags }}
+          labels: ${{ steps.meta.outputs.labels }}
+
+      - name: Start test
+        run: .github/scripts/smoke-test.sh openvpn-ui:ci
+
+      - name: Trivy gate (critical with a fix)
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+        with:
+          version: ${{ env.TRIVY_VERSION }}
+          image-ref: openvpn-ui:ci
+          scanners: vuln
+          severity: CRITICAL
+          ignore-unfixed: true
+          format: table
+          exit-code: "1"
+
+      - name: Trivy report (SARIF)
+        if: always() && env.PUBLISH == 'true'
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+        with:
+          version: ${{ env.TRIVY_VERSION }}
+          skip-setup-trivy: true
+          image-ref: openvpn-ui:ci
+          scanners: vuln
+          severity: HIGH,CRITICAL
+          ignore-unfixed: true
+          limit-severities-for-sarif: true
+          format: sarif
+          output: trivy.sarif
+          exit-code: "0"
+
+      - name: Upload Trivy report
+        if: always() && env.PUBLISH == 'true' && hashFiles('trivy.sarif') != ''
+        uses: github/codeql-action/upload-sarif@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4.39.7
+        with:
+          sarif_file: trivy.sarif
+          category: trivy-image
+
+      - name: Log in to GHCR
+        if: env.PUBLISH == 'true'
+        uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      # Pushes the image that was tested and scanned, not a new build.
+      - name: Push
+        if: env.PUBLISH == 'true'
+        env:
+          TAGS: ${{ steps.meta.outputs.tags }}
+        run: |
+          while read -r tag; do
+            if [ -n "$tag" ]; then docker push "$tag"; fi
+          done <<< "$TAGS"
+          first=$(head -n 1 <<< "$TAGS")
+          digest=$(docker buildx imagetools inspect "$first" --format '{{ .Manifest.Digest }}' || echo unknown)
+          {
+            echo "### Published"
+            echo
+            echo "Digest: \`${IMAGE}@${digest}\`"
+            echo
+            echo "Tags:"
+            while read -r tag; do
+              if [ -n "$tag" ]; then echo "- \`$tag\`"; fi
+            done <<< "$TAGS"
+          } >> "$GITHUB_STEP_SUMMARY"
