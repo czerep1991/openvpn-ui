@@ -9,6 +9,7 @@ Własne zmiany względem [OZON08/openvpn-ui](https://github.com/OZON08/openvpn-u
 | 3 | `Dockerfile.ci` | `alpine` przypięty po wersji i digeście (zamiast `latest`), `golang` po digeście, `apk upgrade --no-cache` w etapie końcowym | Obraz zmienia się przez PR Dependabota, a nie po cichu. `apk upgrade` sprawia, że przebudowa na przypiętym obrazie bazowym i tak dociąga poprawki pakietów |
 | 4 | `.gitignore` | `.claude/` ignorowany oprócz `.claude/skills/`; `/CLAUDE.md` i `/docs/tasks/` ignorowane | Skille forka (np. `upstream-sync`) mają być w repo. `CLAUDE.md` i workspace zadań opisują wdrożenie, a repo jest publiczne, więc zostają tylko lokalnie. Jeśli upstream doda własny `CLAUDE.md`, trzeba to rozwiązać przy merge'u |
 | 5 | `docs/patches.md`, `docs/upstream-sync.md`, `.claude/skills/` | Dokumentacja forka | Własne utrzymanie |
+| 6 | `build/assets/start.sh`, `.github/scripts/smoke-test.sh`, `docs/docker-compose.yml` | `start.sh` pomija zarządzane ścieżki bez prawa zapisu, np. `server.conf:ro`, i wypisuje o nich `INFO`. `chgrp` i `chmod g+rwX` działają w dwóch osobnych wywołaniach `find`. Test uruchomienia ma wariant z `server.conf:ro` i sprawdza, czy `openvpn-ui` może czytać i zapisywać PKI | Busybox `find` nie uruchamia kolejnego `-exec … {} +`, gdy poprzedni się nie powiódł. Przy `server.conf:ro` nieudany `chgrp` blokował `g+rwX` na wszystkich ścieżkach, więc UI nie czytało `pki/index.txt` i nie podpisywało certyfikatów |
 
 ## Podbicia zależności (poza tabelą, dla kontekstu)
 

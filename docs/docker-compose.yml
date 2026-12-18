@@ -67,6 +67,8 @@ services:
         ports:
             - "8080:8080/tcp"
         volumes:
+            # Append :ro to keep a server.conf maintained outside the UI. The UI still reads it
+            # for client profiles, but cannot save the OpenVPN Server page.
             - ./server.conf:/etc/openvpn/server.conf
             - ./config:/etc/openvpn/config
             - ./clients:/etc/openvpn/clients
