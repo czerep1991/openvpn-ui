@@ -1,6 +1,6 @@
 module github.com/OZON08/openvpn-ui
 
-go 1.26.12
+go 1.27.5
 
 require (
 	github.com/InfluxCommunity/influxdb3-go/v2 v2.13.0
