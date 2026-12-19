@@ -37,7 +37,8 @@ body.dark-mode {
 }
 
 /* ---------- Page background & typography ---------- */
-body.hold-transition, body {
+/* body.dark-mode: AdminLTE sets .dark-mode { background: #454d55 !important }, which beats a bare body selector */
+body.hold-transition, body, body.dark-mode {
   background: var(--v097-bg) !important;
   color: var(--v097-text) !important;
   font-family: 'Source Sans Pro', system-ui, -apple-system, sans-serif !important;
@@ -45,6 +46,8 @@ body.hold-transition, body {
   overflow-x: hidden;
 }
 .content-wrapper, .main-sidebar { background: var(--v097-bg) !important; }
+/* Dark scrollbars and native form controls in dark mode */
+body.dark-mode { color-scheme: dark; }
 .content { padding-top: 20px !important; }
 
 h1,h2,h3,h4,h5,h6 { color: var(--v097-text) !important; font-weight: 600 !important; letter-spacing: -0.01em; }
@@ -54,7 +57,11 @@ h1,h2,h3,h4,h5,h6 { color: var(--v097-text) !important; font-weight: 600 !import
   background: var(--v097-surface) !important;
   border-right: 1px solid var(--v097-border-soft) !important;
   box-shadow: none !important;
+  /* the 250px brand-link plus the 1px border overflow by 1px and show a horizontal scrollbar */
+  overflow-x: hidden !important;
 }
+/* The logo SVG is black: invert it on the dark sidebar */
+body.dark-mode .main-sidebar .brand-image { filter: invert(1); box-shadow: none !important; }
 .main-sidebar .brand-link {
   background: transparent !important;
   border-bottom: 1px solid var(--v097-border-soft) !important;
@@ -208,7 +215,8 @@ h1,h2,h3,h4,h5,h6 { color: var(--v097-text) !important; font-weight: 600 !import
 }
 .table tbody td { border-top: 1px solid var(--v097-border-soft) !important; padding: 11px 14px !important; font-size: 13px !important; vertical-align: middle !important; }
 .table tbody tr:hover { background: rgba(99,102,241,.04) !important; }
-.table-responsive { border-radius: var(--v097-radius-sm); overflow: hidden; }
+/* overflow-x: auto keeps wide tables (certificate actions) reachable on narrow screens */
+.table-responsive { border-radius: var(--v097-radius-sm); overflow-x: auto; }
 
 /* ---------- Badges ---------- */
 .badge {

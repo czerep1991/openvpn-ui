@@ -10,10 +10,15 @@
     height: calc(100vh - 57px);
     border: none;
     z-index: 100;
+    /* Swagger UI has no background of its own and dark text */
+    background: #fff;
   }
   .sidebar-collapse #api-docs-frame {
     left: 60px;
     width: calc(100% - 60px);
+  }
+  @media (max-width: 991.98px) {
+    #api-docs-frame, .sidebar-collapse #api-docs-frame { left: 0; width: 100%; }
   }
 </style>
 {{end}}
