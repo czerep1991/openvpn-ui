@@ -275,6 +275,17 @@ h1,h2,h3,h4,h5,h6 { color: var(--v097-text) !important; font-weight: 600 !import
 label, .control-label { color: var(--v097-text) !important; font-weight: 500 !important; font-size: 13px !important; }
 .text-muted { color: var(--v097-text-mute) !important; font-size: 12px !important; }
 .input-group-text { background: var(--v097-surface-2) !important; border: 1px solid var(--v097-border) !important; color: var(--v097-text-soft) !important; }
+/* Autofill: the browser's own background (Firefox yellow, Chrome light blue) wins over
+   any author background, while AdminLTE dark-mode forces white text on it.
+   Paint the surface over it with an inset shadow and set the text colour explicitly. */
+input:-webkit-autofill, textarea:-webkit-autofill, select:-webkit-autofill {
+  -webkit-text-fill-color: var(--v097-text) !important;
+  caret-color: var(--v097-text);
+  box-shadow: inset 0 0 0 1000px var(--v097-surface-2) !important;
+}
+input:-webkit-autofill:focus, textarea:-webkit-autofill:focus, select:-webkit-autofill:focus {
+  box-shadow: inset 0 0 0 1000px var(--v097-surface-2), 0 0 0 3px rgba(99,102,241,.15) !important;
+}
 
 /* ---------- Modals ---------- */
 .modal-content { background: var(--v097-surface) !important; border: 1px solid var(--v097-border) !important; border-radius: var(--v097-radius) !important; }
