@@ -16,3 +16,4 @@ Własne zmiany względem [OZON08/openvpn-ui](https://github.com/OZON08/openvpn-u
 ## Podbicia zależności (poza tabelą, dla kontekstu)
 
 - 2026-12-18 (OVU-1): Go 1.26.10 → 1.26.12 (`go.mod`, `Dockerfile.ci`), `golang.org/x/net` v0.62.0 → v0.64.0, `go.opentelemetry.io/otel*` v1.45.0 → v1.47.0, oraz zależne `golang.org/x/*`. Usuwa 7 podatności osiągalnych według `govulncheck`. Upstream prawdopodobnie zrobi to sam przez Dependabota, więc przy merge'u bierz wyższą wersję.
+- 2026-12-19 (OVU-4): Go 1.26.12 → 1.27.5 (`go.mod`, `Dockerfile.ci`), zamiast 1.27.4 z PR Dependabota #3. Dependabot podbił tylko obraz `golang`, więc check zgodności z `go.mod` padał. 1.27.4 ma 6 osiągalnych podatności biblioteki standardowej według `govulncheck` (GO-2026-7037, -7038, -7039, -7049, -7051, -7052), poprawionych w 1.27.5. `vendor/` i `go.sum` bez zmian.
