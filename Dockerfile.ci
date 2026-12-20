@@ -5,7 +5,10 @@ RUN apk add --no-cache gcc musl-dev git
 
 WORKDIR /app
 COPY . .
-RUN CGO_ENABLED=1 go build -mod=vendor -o openvpn-ui .
+# Version shown in the UI, for example 1.0.2. Without it the UI shows the default of lib/version.go.
+ARG VERSION=""
+RUN ldflags=""; [ -z "$VERSION" ] || ldflags="-X github.com/OZON08/openvpn-ui/lib.Version=$VERSION"; \
+    CGO_ENABLED=1 go build -mod=vendor -ldflags "$ldflags" -o openvpn-ui .
 
 # ---- Stage 2: Build qrencode ----
 FROM golang:1.27.5-alpine@sha256:8a75a689dd0c842764e6df05ff6d8a06fd2c2824f3668352f747bef28e6b39fa AS qrencode-builder

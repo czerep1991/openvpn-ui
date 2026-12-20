@@ -14,6 +14,12 @@ while the code stays the same. The digest of the first build is in the release n
 
 ## [Unreleased]
 
+### Fixed
+
+- The UI shows the version of the fork, for example `1.0.3` in the menu, on the login page and in
+  the footer, instead of `1.0.0.0-dev` of upstream. Images of later `main` commits show the last
+  release with the commit, for example `1.0.3-2-gabc1234`.
+
 ## [1.0.2] - 2026-12-20
 
 Security release, based on upstream `main` at
