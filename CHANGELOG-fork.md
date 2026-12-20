@@ -1,0 +1,54 @@
+# Changelog of the fork
+
+Releases of [czerep1991/openvpn-ui](https://github.com/czerep1991/openvpn-ui), a fork of
+[OZON08/openvpn-ui](https://github.com/OZON08/openvpn-ui). This file covers only what the fork
+changes and which upstream state a release is based on. Upstream changes are in
+[CHANGELOG.md](CHANGELOG.md), every fork patch with its reason in [docs/patches.md](docs/patches.md).
+
+The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Fork releases
+use their own [Semantic Versioning](https://semver.org/spec/v2.0.0.html) numbers, independent of
+the four-part upstream versions. A tag `vX.Y.Z` publishes the image
+`ghcr.io/czerep1991/openvpn-ui` as `X.Y.Z`, `X.Y`, `X` and `stable`. The image of the newest
+release is rebuilt every week with current Alpine packages, so the tags move to new digests
+while the code stays the same. The digest of the first build is in the release notes.
+
+## [Unreleased]
+
+## [1.0.0] - 2026-12-20
+
+First release of the fork. Based on upstream `main` at
+[`43543c7`](https://github.com/OZON08/openvpn-ui/commit/43543c7) (upstream version
+`1.0.0.0-dev`, unreleased), with all its security fixes, the German translation and the
+monitoring with optional InfluxDB export.
+
+### Added
+
+- **Image on GHCR** - `ghcr.io/czerep1991/openvpn-ui`, built for `linux/amd64`. Every build runs
+  `go vet`, the tests and `govulncheck`, starts the image in a test (login with CSRF token,
+  dashboard, PKI access) and is published only when Trivy finds no critical vulnerability with a
+  fix. `main` is published as `latest` and rebuilt every week.
+- **Release tags** - `vX.Y.Z` publishes `X.Y.Z`, `X.Y`, `X` and `stable` and creates the GitHub
+  release from this file. The newest release is rebuilt every week as well.
+- **Demo environment for the screenshots** - `docs/screenshots/demo-env.sh` starts an OpenVPN
+  server, the UI and two test clients with made-up certificates, and `capture.mjs` writes the
+  screenshots in the README.
+
+### Fixed
+
+- **Read-only `server.conf`** - with `server.conf` mounted read-only, `start.sh` no longer stops
+  granting the web user access to the PKI, so certificates can be created again. Busybox `find`
+  skipped `chmod` after a failed `chgrp`.
+- **Login form with autofill** - autofilled login and password stay readable in the dark theme.
+- **Dark theme** - no grey band above the footer, dark scrollbars, a visible logo, no horizontal
+  scrollbar under the menu, a readable API page, and the certificate table scrolls on narrow
+  screens instead of hiding Renew, Revoke and Delete.
+
+### Security
+
+- **Go 1.27.5** and current Go modules, `govulncheck` reports no vulnerabilities in called code.
+- **Pinned base images** - `golang:1.27.5-alpine` and `alpine:3.25.1` are pinned by digest and
+  updated through Dependabot. `apk upgrade` in the final stage still pulls package fixes into
+  every rebuild.
+
+[Unreleased]: https://github.com/czerep1991/openvpn-ui/compare/v1.0.0...HEAD
+[1.0.0]: https://github.com/czerep1991/openvpn-ui/releases/tag/v1.0.0
