@@ -17,9 +17,8 @@ docs/screenshots/.env
 # Personal server deployment config (contains credentials)
 server/
 
-# Claude Code local settings; the skills of the fork are tracked
-.claude/*
-!.claude/skills/
+# Claude Code settings and skills stay local
+.claude/
 
 # Fork: local notes with details of the deployment, the repository is public
 /CLAUDE.md
