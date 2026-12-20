@@ -3,6 +3,7 @@
 # - with server.conf mounted read-only, the start still grants the web user access to the PKI,
 # - the start log has no errors, and the web user can read and write the PKI,
 # - the login page carries a CSRF token, and a login without it is refused,
+# - the login page shows EXPECT_VERSION, when it is set,
 # - the admin from the environment can log in and open the dashboard,
 # - no panic and no critical error after these requests.
 # Without OpenVPN the dashboard logs that the management socket is missing,
@@ -111,6 +112,9 @@ check_pki_access "$NAME" "writable server.conf"
 page=$(curl -s -c "$JAR" "$URL/login" || true)
 xsrf=$(sed -n 's/.*name="_xsrf" value="\([^"]*\)".*/\1/p' <<< "$page")
 [ -n "$xsrf" ] || fail "login form has no _xsrf token"
+if [ -n "${EXPECT_VERSION:-}" ]; then
+  grep -qF ">v$EXPECT_VERSION<" <<< "$page" || fail "login page does not show version $EXPECT_VERSION"
+fi
 
 code=$(curl -s -o /dev/null -w '%{http_code}' --data-urlencode login=admin --data-urlencode "password=$PASSWORD" "$URL/login" || true)
 [ "$code" = 403 ] || fail "login without _xsrf answered $code, expected 403"
