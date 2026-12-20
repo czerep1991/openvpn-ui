@@ -1,0 +1,33 @@
+# Fork workflow: rebuilds the newest stable release every week, so its image
+# tags (X.Y.Z, X.Y, X, stable) get the Alpine and Go fixes as well. It runs
+# build.yml on the release tag, with the same checks and the same Trivy gate.
+name: Rebuild newest release
+
+on:
+  schedule:
+    # Mondays 05:23 UTC, an hour after the build of main
+    - cron: "23 5 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  dispatch:
+    runs-on: ubuntu-latest
+    permissions:
+      actions: write
+    steps:
+      - name: Run build.yml on the newest release tag
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          tag=$(gh api "repos/${GITHUB_REPOSITORY}/tags" --paginate --jq '.[].name' \
+            | grep -E '^v[0-9]+\.[0-9]+\.[0-9]+$' | sort -V | tail -n 1)
+          if [ -z "$tag" ]; then
+            echo "No release tag yet."
+            exit 0
+          fi
+          echo "Rebuilding $tag"
+          gh workflow run build.yml --repo "$GITHUB_REPOSITORY" --ref "$tag"
+          echo "Rebuild of \`$tag\` started." >> "$GITHUB_STEP_SUMMARY"

@@ -1,12 +1,17 @@
 # Fork workflow: rebuilds the image every week, so Alpine and Go fixes reach it
 # without a code change. The image is pushed to GHCR only after the Go checks,
 # the start test and the Trivy gate pass.
+# main publishes latest, a tag vX.Y.Z publishes X.Y.Z, X.Y, X and stable and
+# creates the GitHub release from CHANGELOG-fork.md. rebuild-release.yml runs
+# this workflow on the newest tag every week, so the release tags get the fixes too.
 name: Build, scan and publish image
 
 on:
   push:
     branches:
       - main
+    tags:
+      - "v*"
   pull_request:
     branches:
       - main
@@ -71,7 +76,9 @@ jobs:
       packages: write
       security-events: write
     env:
-      PUBLISH: ${{ github.event_name != 'pull_request' && github.ref == 'refs/heads/main' }}
+      PUBLISH: ${{ github.event_name != 'pull_request' && (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/v')) }}
+    outputs:
+      digest: ${{ steps.push.outputs.digest }}
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -82,20 +89,39 @@ jobs:
         id: version
         # Upstream tags its releases on side branches, so main has no matching tag.
         # The first CHANGELOG heading names the version main is working towards.
+        # A release tag needs its section in CHANGELOG-fork.md, which becomes the release notes.
         run: |
           version=$(sed -n 's/^## \[\([0-9][^]]*\)\].*/\1/p' CHANGELOG.md | head -n 1)
           echo "upstream=${version:-0.0.0}" >> "$GITHUB_OUTPUT"
           echo "date=$(date -u +%Y%m%d)" >> "$GITHUB_OUTPUT"
+          release=""
+          if [[ "$GITHUB_REF" == refs/tags/v* ]]; then
+            release=${GITHUB_REF_NAME#v}
+            [[ "$release" =~ ^[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?$ ]] || {
+              echo "::error::tag $GITHUB_REF_NAME is not vMAJOR.MINOR.PATCH[-PRERELEASE]"
+              exit 1
+            }
+            grep -q "^## \[$release\]" CHANGELOG-fork.md || {
+              echo "::error::CHANGELOG-fork.md has no section [$release]"
+              exit 1
+            }
+          fi
+          echo "release=$release" >> "$GITHUB_OUTPUT"
 
       - name: Docker metadata
         id: meta
         uses: docker/metadata-action@dc802804100637a589fabce1cb79ff13a1411302 # v6.2.0
         with:
           images: ${{ env.IMAGE }}
+          # Pre-releases (v1.1.0-rc.1) get only their own tag, not X.Y, X and stable.
           tags: |
-            type=raw,value=${{ steps.version.outputs.upstream }}-${{ steps.version.outputs.date }}
-            type=raw,value=latest
-            type=sha,prefix=sha-,format=short
+            type=raw,value=${{ steps.version.outputs.upstream }}-${{ steps.version.outputs.date }},enable=${{ github.ref == 'refs/heads/main' }}
+            type=raw,value=latest,enable=${{ github.ref == 'refs/heads/main' }}
+            type=semver,pattern={{version}},value=${{ steps.version.outputs.release }},enable=${{ steps.version.outputs.release != '' }}
+            type=semver,pattern={{major}}.{{minor}},value=${{ steps.version.outputs.release }},enable=${{ steps.version.outputs.release != '' }}
+            type=semver,pattern={{major}},value=${{ steps.version.outputs.release }},enable=${{ steps.version.outputs.release != '' }}
+            type=raw,value=stable,enable=${{ steps.version.outputs.release != '' && !contains(steps.version.outputs.release, '-') }}
+            type=sha,prefix=sha-,format=short,enable=${{ steps.version.outputs.release == '' }}
 
       - name: Set up Docker Buildx
         uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
@@ -164,6 +190,7 @@ jobs:
 
       # Pushes the image that was tested and scanned, not a new build.
       - name: Push
+        id: push
         if: env.PUBLISH == 'true'
         env:
           TAGS: ${{ steps.meta.outputs.tags }}
@@ -173,6 +200,7 @@ jobs:
           done <<< "$TAGS"
           first=$(head -n 1 <<< "$TAGS")
           digest=$(docker buildx imagetools inspect "$first" --format '{{ .Manifest.Digest }}' || echo unknown)
+          echo "digest=$digest" >> "$GITHUB_OUTPUT"
           {
             echo "### Published"
             echo
@@ -183,3 +211,42 @@ jobs:
               if [ -n "$tag" ]; then echo "- \`$tag\`"; fi
             done <<< "$TAGS"
           } >> "$GITHUB_STEP_SUMMARY"
+
+  # Only for a pushed tag: the weekly rebuild of a tag refreshes the image, not the release.
+  release:
+    needs: image
+    if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Create release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          DIGEST: ${{ needs.image.outputs.digest }}
+        run: |
+          version=${GITHUB_REF_NAME#v}
+          {
+            awk -v head="## [$version]" '
+              index($0, head) == 1 { on = 1; next }
+              on && /^## \[/ { exit }
+              on && !/^\[[^]]+\]: / { print }
+            ' CHANGELOG-fork.md
+            echo
+            echo "### Image"
+            echo
+            echo '```'
+            echo "docker pull ghcr.io/${GITHUB_REPOSITORY}:${version}"
+            echo '```'
+            echo
+            echo "Digest: \`ghcr.io/${GITHUB_REPOSITORY}@${DIGEST}\`"
+          } > notes.md
+          prerelease=()
+          if [[ "$version" == *-* ]]; then prerelease=(--prerelease); fi
+          gh release create "$GITHUB_REF_NAME" --verify-tag --title "$GITHUB_REF_NAME" \
+            --notes-file notes.md "${prerelease[@]}"
