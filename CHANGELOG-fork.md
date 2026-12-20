@@ -14,6 +14,16 @@ while the code stays the same. The digest of the first build is in the release n
 
 ## [Unreleased]
 
+## [1.0.1] - 2026-12-20
+
+Same code as 1.0.0, based on upstream `main` at
+[`43543c7`](https://github.com/OZON08/openvpn-ui/commit/43543c7).
+
+### Fixed
+
+- **`latest` follows `main` again** - the build of a release tag also published `latest`, and the
+  weekly rebuild of the release would have moved it back to the release every Monday.
+
 ## [1.0.0] - 2026-12-20
 
 First release of the fork. Based on upstream `main` at
@@ -50,5 +60,6 @@ monitoring with optional InfluxDB export.
   updated through Dependabot. `apk upgrade` in the final stage still pulls package fixes into
   every rebuild.
 
-[Unreleased]: https://github.com/czerep1991/openvpn-ui/compare/v1.0.0...HEAD
+[Unreleased]: https://github.com/czerep1991/openvpn-ui/compare/v1.0.1...HEAD
+[1.0.1]: https://github.com/czerep1991/openvpn-ui/compare/v1.0.0...v1.0.1
 [1.0.0]: https://github.com/czerep1991/openvpn-ui/releases/tag/v1.0.0
