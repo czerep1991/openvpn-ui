@@ -14,6 +14,10 @@ while the code stays the same. The digest of the first build is in the release n
 
 ## [Unreleased]
 
+### Added
+
+- `SECURITY.md`: supported versions and private vulnerability reporting through GitHub.
+
 ## [1.0.1] - 2026-12-20
 
 Same code as 1.0.0, based on upstream `main` at
