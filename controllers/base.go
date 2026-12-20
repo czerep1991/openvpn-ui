@@ -87,10 +87,21 @@ func (c *BaseController) DelLogin() {
 	c.Userinfo = nil
 }
 
-func (c *BaseController) SetLogin(user *models.User) {
-	c.SetSession("userinfo", user.Id)
+// SetLogin logs the user in. On an error the login has to fail.
+func (c *BaseController) SetLogin(user *models.User) error {
+	// A session id or CSRF token known before the login, for example from a planted cookie, must not work after it
+	if err := c.SessionRegenerateID(); err != nil {
+		return err
+	}
+	if err := c.DelSession(csrfSessionKey); err != nil {
+		return err
+	}
+	if err := c.SetSession("userinfo", user.Id); err != nil {
+		return err
+	}
 	c.IsLogin = true
 	c.Userinfo = user
+	return nil
 }
 
 // RequireAdmin ends the request unless an administrator is logged in.

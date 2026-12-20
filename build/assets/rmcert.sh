@@ -30,8 +30,10 @@ sed -i'.bak' "/${CERT_SERIAL}/ s/$/\/removed=1/" "$INDEX"
 rm -f "$OVPN_FILE_PATH"
 
 if ! grep -F "/CN=$CERT_NAME/" "$INDEX" | grep -qv '/removed=1'; then
-    echo "Last certificate of $CERT_NAME removed, cleaning up 2FA data"
+    echo "Last certificate of $CERT_NAME removed, cleaning up 2FA data and the static IP"
     rm -f "$QR_CODE_PATH"
+    # A new certificate of the same name would otherwise get this address
+    rm -f "$OPENVPN_DIR/staticclients/$CERT_NAME"
     # Only the entry "$TFA_NAME:<hash>". As a regex, "none" of a certificate without 2FA
     # or a name with "." would delete the secrets of other users too.
     if [[ -f $OATH_SECRETS && -n $TFA_NAME && $TFA_NAME != none ]]; then

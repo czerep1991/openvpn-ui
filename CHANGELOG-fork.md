@@ -25,6 +25,26 @@ while the code stays the same. The digest of the first build is in the release n
   their own certificate, and a local IP with a tab wrote a broken line into `pki/index.txt`.
   After that `easyrsa gen-crl` failed, so no certificate could be revoked any more.
 - Certificate names may no longer start with `.` or `-`.
+- A new user no longer gets the id of a deleted user. Before, the new user took over the deleted
+  user's certificates, and a session of the deleted user that was still open logged in as the new
+  user, also as an administrator. Deleting a user removes its certificate assignments, and the
+  start removes the assignments left by earlier versions.
+- The 2FA QR code of a certificate, which holds the TOTP secret, is shown only to its owner and to
+  administrators. Before, every logged-in user could load the QR code of any certificate.
+- The login gives the session a new id and a new CSRF token, so a session id planted before the
+  login is worthless.
+- The 2FA QR code is saved with mode `600`, and `genclient.sh` no longer prints the secret.
+
+### Fixed
+
+- Certificate actions run one at a time. Two at once failed silently, because EasyRSA locks the
+  PKI: of four certificates created at the same time, three were missing.
+- A failed revoke, renew or remove shows its error instead of a plain reload. A failed revoke
+  restores `pki/index.txt`, so the record keeps its name, local IP and 2FA name.
+- Removing the last certificate of a name removes its static IP file. A new certificate of the
+  same name got the old address.
+- Deleting a user and its certificate assignments happens in one transaction. Creating a user with
+  a name that is taken shows a warning instead of doing nothing.
 - Removing the last certificate of a name deletes only its own 2FA secret. The name was used as a
   regex, so `none` of a certificate without 2FA, or a name with `.`, deleted the secrets of other
   users too.

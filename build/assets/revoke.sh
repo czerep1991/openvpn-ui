@@ -27,8 +27,14 @@ revoke_certificate() {
     local command=$1 serial=$2
     echo "Revoking certificate with serial $serial using: easyrsa $command"
     # easyrsa compares the subject, so the /name suffix has to go first
+    cp -p "$INDEX" "$INDEX.pre-revoke"
     sed -i'.bak' "/$serial/s/\/name=$CERT_NAME.*//" "$INDEX"
-    ./easyrsa "$command" "$CERT_NAME"
+    if ! ./easyrsa "$command" "$CERT_NAME"; then
+        # Without the suffix the UI loses the name, the local IP and the 2FA name of the record
+        cat "$INDEX.pre-revoke" > "$INDEX"
+        echo "easyrsa $command failed, $INDEX restored" >&2
+        exit 1
+    fi
     # Note: CERT_IP is intentionally omitted, the UI does not pass it for revoke operations.
     sed -i'.bak' "/$serial/ s/$/\/name=${CERT_NAME}\/2FAName=${TFA_NAME}/" "$INDEX"
 }

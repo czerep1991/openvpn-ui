@@ -9,6 +9,7 @@ import (
 	"path/filepath"
 	"regexp"
 	"strings"
+	"sync"
 	"time"
 
 	"github.com/beego/beego/v2/core/logs"
@@ -50,6 +51,17 @@ var (
 	safeExpireRegex = regexp.MustCompile(`^[0-9]+$`)
 	safeSerialRegex = regexp.MustCompile(`^[0-9A-Fa-f]+$`)
 )
+
+// pkiMu serializes the changes of the PKI. The scripts append to the last line of
+// pki/index.txt, and EasyRSA locks only for one of its commands, not for a whole script.
+var pkiMu sync.Mutex
+
+// runPKIScript runs a script that changes the PKI, one at a time.
+func runPKIScript(cmd *exec.Cmd) ([]byte, error) {
+	pkiMu.Lock()
+	defer pkiMu.Unlock()
+	return cmd.CombinedOutput()
+}
 
 // dynamicIP is the LocalIP that genclient.sh records for a certificate without a static IP.
 const dynamicIP = "dynamic.pool"
@@ -219,6 +231,10 @@ func CreateCertificate(name string, staticip string, passphrase string, expireda
 		return err
 	}
 
+	// The duplicate check, the script and the static IP file belong together
+	pkiMu.Lock()
+	defer pkiMu.Unlock()
+
 	path := state.GlobalCfg.OVConfigPath + "/pki/index.txt"
 	haveip := staticip != ""
 	pass := passphrase != ""
@@ -280,7 +296,7 @@ func RevokeCertificate(name string, serial string, tfaname string) error {
 		"KEY_NAME="+name,
 		"TFA_NAME="+tfaname,
 	)
-	output, err := cmd.CombinedOutput()
+	output, err := runPKIScript(cmd)
 	if err != nil {
 		logs.Debug(string(output))
 		logs.Error(err)
@@ -301,7 +317,7 @@ func BurnCertificate(CN string, serial string, tfaname string) error {
 	cmd.Env = buildOpenVPNEnv(
 		"TFA_NAME="+tfaname,
 	)
-	output, err := cmd.CombinedOutput()
+	output, err := runPKIScript(cmd)
 	if err != nil {
 		logs.Debug(string(output))
 		logs.Error(err)
@@ -325,7 +341,7 @@ func RenewCertificate(name string, localip string, serial string, tfaname string
 		"KEY_NAME="+name,
 		"TFA_NAME="+tfaname,
 	)
-	output, err := cmd.CombinedOutput()
+	output, err := runPKIScript(cmd)
 	if err != nil {
 		logs.Debug(string(output))
 		logs.Error(err)

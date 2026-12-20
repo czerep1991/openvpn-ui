@@ -107,10 +107,15 @@ func (c *LoginController) Login() {
 		flash.Store(&c.Controller)
 		return
 	}
+	if err := c.SetLogin(user); err != nil {
+		logs.Error("Login failed: %v", err)
+		flash.Warning("%s", c.T("Login failed, try again"))
+		flash.Store(&c.Controller)
+		return
+	}
 	flash.Success("%s", c.T("Successfully logged in"))
 	flash.Store(&c.Controller)
 
-	c.SetLogin(user)
 	models.WriteAuditLog(user.Id, user.Login, "login", "", "", c.Ctx.Input.IP())
 	c.Redirect(c.URLFor("MainController.Get"), 303)
 }
@@ -236,7 +241,11 @@ func (c *LoginController) GoogleCallback() {
 		return
 	}
 
-	c.SetLogin(user)
+	if err := c.SetLogin(user); err != nil {
+		logs.Error("OAuth2 login failed: %v", err)
+		c.Ctx.WriteString("Authentication failed")
+		return
+	}
 	models.WriteAuditLog(user.Id, user.Login, "login", "", "", c.Ctx.Input.IP())
 
 	flash := web.NewFlash()
