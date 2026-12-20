@@ -99,7 +99,14 @@ func (c *CertificatesController) DisplayImage() {
 	// Allowlist: only alphanumeric characters, dots, underscores and hyphens
 	if !lib.SafeNameRegex.MatchString(imageName) {
 		c.Ctx.Output.SetStatus(400)
-		c.Ctx.WriteString("Invalid image name")
+		_ = c.Ctx.Output.Body([]byte("Invalid image name"))
+		return
+	}
+
+	// The image is the 2FA QR code and holds the TOTP secret
+	if !c.canAccessCert(imageName) {
+		c.Ctx.Output.SetStatus(403)
+		_ = c.Ctx.Output.Body([]byte("Access denied"))
 		return
 	}
 
@@ -109,7 +116,7 @@ func (c *CertificatesController) DisplayImage() {
 	// Guard against any remaining path traversal attempts
 	if !strings.HasPrefix(filepath.Clean(imagePath), allowedDir+string(filepath.Separator)) {
 		c.Ctx.Output.SetStatus(403)
-		c.Ctx.WriteString("Access denied")
+		_ = c.Ctx.Output.Body([]byte("Access denied"))
 		return
 	}
 
@@ -118,7 +125,7 @@ func (c *CertificatesController) DisplayImage() {
 	data, err := os.ReadFile(imagePath)
 	if err != nil {
 		c.Ctx.Output.SetStatus(404)
-		c.Ctx.WriteString("Image not found")
+		_ = c.Ctx.Output.Body([]byte("Image not found"))
 		logs.Error("Error reading image file: %v", err)
 		return
 	}

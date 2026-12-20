@@ -88,6 +88,11 @@ func (c *BaseController) DelLogin() {
 }
 
 func (c *BaseController) SetLogin(user *models.User) {
+	// A session id or CSRF token known before the login, for example from a planted cookie, must not work after it
+	if err := c.SessionRegenerateID(); err != nil {
+		logs.Error(err)
+	}
+	_ = c.DelSession(csrfSessionKey)
 	c.SetSession("userinfo", user.Id)
 	c.IsLogin = true
 	c.Userinfo = user

@@ -183,16 +183,9 @@ func (c *ProfileController) Create() {
 		return
 	}
 
-	var lastUser models.User
-	err1 := o.QueryTable("user").OrderBy("-id").One(&lastUser)
-	if err1 == orm.ErrNoRows {
-		lastUser.Id = 0
-	} else if err1 != nil {
-		logs.Error(err1)
-		return
-	}
+	// The database assigns the id. Reusing the id of a deleted user would give the new user
+	// the sessions and certificates of that user.
 	newUser := models.User{
-		Id:       lastUser.Id + 1,
 		Login:    user.Login,
 		IsAdmin:  user.IsAdmin,
 		Name:     user.Name,
@@ -292,6 +285,12 @@ func (c *ProfileController) DeleteUser() {
 		return
 	}
 
+	if err := models.RemoveUserAssignments(user.Id); err != nil {
+		logs.Error("Failed to remove the certificates of user \""+user.Login+"\":", err)
+		flash.Error(c.T("Failed to delete user \"%s\" profile"), user.Login)
+		c.redirectWithFlash(flash, target)
+		return
+	}
 	if _, err := o.Delete(&user); err != nil {
 		logs.Error("Failed to delete user \""+user.Login+"\" profile:", err)
 		flash.Error(c.T("Failed to delete user \"%s\" profile"), user.Login)

@@ -54,6 +54,11 @@ func InitDB() {
 		logs.Error(err)
 		return
 	}
+	if n, err := RemoveOrphanAssignments(); err != nil {
+		logs.Error(err)
+	} else if n > 0 {
+		logs.Warn("Removed %d certificate assignment(s) of deleted users", n)
+	}
 }
 
 func CreateDefaultUsers() {

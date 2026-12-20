@@ -66,6 +66,22 @@ func RemoveCertAssignments(certName string) error {
 
 // TransferCert atomically removes a cert assignment from one user and assigns it
 // to another. If toUserID already has the assignment, only the source is removed.
+// RemoveUserAssignments removes the certificates of a user, before the user is deleted.
+func RemoveUserAssignments(userID int64) error {
+	_, err := orm.NewOrm().QueryTable(new(UserCertificate)).Filter("UserId", userID).Delete()
+	return err
+}
+
+// RemoveOrphanAssignments removes certificates of users that no longer exist. Earlier
+// versions kept them, and gave them to the next user created with the same id.
+func RemoveOrphanAssignments() (int64, error) {
+	res, err := orm.NewOrm().Raw("DELETE FROM user_certificate WHERE user_id NOT IN (SELECT id FROM user)").Exec()
+	if err != nil {
+		return 0, err
+	}
+	return res.RowsAffected()
+}
+
 func TransferCert(fromUserID, toUserID int64, certName string) error {
 	tx, err := orm.NewOrm().Begin()
 	if err != nil {
