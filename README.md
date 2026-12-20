@@ -9,7 +9,7 @@
 [OZON08/openvpn-ui](https://github.com/OZON08/openvpn-ui) and keeps the difference small: a
 patched image that is rebuilt every week, plus a few fixes of its own. It adds no features of its
 own. Fork releases and their changes are in [CHANGELOG-fork.md](CHANGELOG-fork.md), the list of
-patches with their reasons is in [docs/patches.md](docs/patches.md) (in Polish). Feature requests
+patches with their reasons is in [docs/patches.md](docs/patches.md). Feature requests
 belong upstream.
 
 **Image:** `ghcr.io/czerep1991/openvpn-ui`, `linux/amd64` only. Each build passes `go vet`, the

@@ -24,6 +24,10 @@ Same code as 1.0.0, based on upstream `main` at
 - **`latest` follows `main` again** - the build of a release tag also published `latest`, and the
   weekly rebuild of the release would have moved it back to the release every Monday.
 
+### Changed
+
+- **Fork documentation in English** - `docs/patches.md` and `docs/upstream-sync.md`.
+
 ## [1.0.0] - 2026-12-20
 
 First release of the fork. Based on upstream `main` at
