@@ -44,16 +44,37 @@ type Details struct {
 
 // Input validation regexes — allowlist approach
 var (
-	SafeNameRegex   = regexp.MustCompile(`^[a-zA-Z0-9._-]+$`)
+	// A name may not start with "." or "-": no "." or ".." file names and no value read as a script option
+	SafeNameRegex   = regexp.MustCompile(`^[a-zA-Z0-9_][a-zA-Z0-9._-]*$`)
 	safeTextRegex   = regexp.MustCompile(`^[a-zA-Z0-9 .,_@+-]+$`)
 	safeExpireRegex = regexp.MustCompile(`^[0-9]+$`)
+	safeSerialRegex = regexp.MustCompile(`^[0-9A-Fa-f]+$`)
 )
+
+// dynamicIP is the LocalIP that genclient.sh records for a certificate without a static IP.
+const dynamicIP = "dynamic.pool"
+
+// validateCertAction checks the values that the certificate list sends with revoke, remove and
+// renew. They come from the request, not from pki/index.txt, and the scripts put them into sed
+// expressions that rewrite the index.
+func validateCertAction(name, serial, tfaname string) error {
+	if !SafeNameRegex.MatchString(name) {
+		return errors.New("invalid certificate name")
+	}
+	if !safeSerialRegex.MatchString(serial) {
+		return errors.New("invalid serial")
+	}
+	if !safeTextRegex.MatchString(tfaname) {
+		return errors.New("invalid 2FA name")
+	}
+	return nil
+}
 
 // validateCertInputs checks all user-supplied parameters against allowlist regexes.
 // This prevents command injection even if shell args are used.
 func validateCertInputs(name, staticip, expiredays, email, country, province, city, org, orgunit, tfaname, tfaissuer string) error {
 	if !SafeNameRegex.MatchString(name) {
-		return errors.New("invalid name: only alphanumeric characters, dots, underscores and hyphens allowed")
+		return errors.New("invalid name: only alphanumeric characters, dots, underscores and hyphens allowed, not starting with a dot or hyphen")
 	}
 	if staticip != "" {
 		if net.ParseIP(staticip) == nil {
@@ -215,7 +236,7 @@ func CreateCertificate(name string, staticip string, passphrase string, expireda
 	Dump(certs)
 
 	if !haveip {
-		staticip = "dynamic.pool"
+		staticip = dynamicIP
 	}
 
 	// Build script arguments — passed as separate args, not through shell string interpolation
@@ -249,11 +270,8 @@ func CreateCertificate(name string, staticip string, passphrase string, expireda
 }
 
 func RevokeCertificate(name string, serial string, tfaname string) error {
-	if !SafeNameRegex.MatchString(name) {
-		return errors.New("invalid certificate name")
-	}
-	if !safeTextRegex.MatchString(serial) {
-		return errors.New("invalid serial")
+	if err := validateCertAction(name, serial, tfaname); err != nil {
+		return err
 	}
 
 	cmd := exec.Command("/bin/bash", "/opt/scripts/revoke.sh", name, serial)
@@ -274,11 +292,8 @@ func RevokeCertificate(name string, serial string, tfaname string) error {
 func BurnCertificate(CN string, serial string, tfaname string) error {
 	logs.Info("Lib: Burning certificate: CN=%s, serial=%s", CN, serial)
 
-	if !SafeNameRegex.MatchString(CN) {
-		return errors.New("invalid certificate CN")
-	}
-	if !safeTextRegex.MatchString(serial) {
-		return errors.New("invalid serial")
+	if err := validateCertAction(CN, serial, tfaname); err != nil {
+		return err
 	}
 
 	cmd := exec.Command("/bin/bash", "/opt/scripts/rmcert.sh", CN, serial)
@@ -296,11 +311,12 @@ func BurnCertificate(CN string, serial string, tfaname string) error {
 }
 
 func RenewCertificate(name string, localip string, serial string, tfaname string) error {
-	if !SafeNameRegex.MatchString(name) {
-		return errors.New("invalid certificate name")
+	if err := validateCertAction(name, serial, tfaname); err != nil {
+		return err
 	}
-	if !safeTextRegex.MatchString(serial) {
-		return errors.New("invalid serial")
+	// A user may renew their own certificate, and renew.sh writes the value into pki/index.txt
+	if localip != dynamicIP && net.ParseIP(localip) == nil {
+		return errors.New("invalid local IP")
 	}
 
 	cmd := exec.Command("/bin/bash", "/opt/scripts/renew.sh", name, localip, serial)
