@@ -18,6 +18,17 @@ while the code stays the same. The digest of the first build is in the release n
 
 - `SECURITY.md`: supported versions and private vulnerability reporting through GitHub.
 
+### Security
+
+- Renew, revoke and remove check every value the request carries before the scripts get it: the
+  local IP (an address or `dynamic.pool`), the serial (hex) and the 2FA name. A user may renew
+  their own certificate, and a local IP with a tab wrote a broken line into `pki/index.txt`.
+  After that `easyrsa gen-crl` failed, so no certificate could be revoked any more.
+- Certificate names may no longer start with `.` or `-`.
+- Removing the last certificate of a name deletes only its own 2FA secret. The name was used as a
+  regex, so `none` of a certificate without 2FA, or a name with `.`, deleted the secrets of other
+  users too.
+
 ## [1.0.1] - 2026-12-20
 
 Same code as 1.0.0, based on upstream `main` at

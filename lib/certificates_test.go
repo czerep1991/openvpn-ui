@@ -146,10 +146,57 @@ func TestSafeNameRegex_BlockedChars(t *testing.T) {
 	blocked := []string{
 		"client;id", "client$(x)", "test`cmd`",
 		"a b", "a/b", "a\\b", "a&b", "a|b",
+		".", "..", ".hidden", "-x", "--batch",
 	}
 	for _, s := range blocked {
 		if SafeNameRegex.MatchString(s) {
 			t.Errorf("SafeNameRegex: expected %q to be blocked", s)
+		}
+	}
+}
+
+// ---------------------------------------------------------------------------
+// validateCertAction, RenewCertificate input checks
+// ---------------------------------------------------------------------------
+
+func TestValidateCertAction_Valid(t *testing.T) {
+	cases := [][3]string{
+		{"alice-laptop", "5B1E0C7A9F2D4E6B8A0C1D2E3F405162", "none"},
+		{"bob_phone", "0a1b2c", "bob@example.com"},
+	}
+	for _, c := range cases {
+		if err := validateCertAction(c[0], c[1], c[2]); err != nil {
+			t.Errorf("validateCertAction(%q, %q, %q): unexpected error %v", c[0], c[1], c[2], err)
+		}
+	}
+}
+
+func TestValidateCertAction_Invalid(t *testing.T) {
+	cases := [][3]string{
+		{"..", "0A", "none"},
+		{"-x", "0A", "none"},
+		{"alice", "", "none"},
+		{"alice", ".", "none"},
+		{"alice", "0A/d", "none"},
+		{"alice", "0A", ""},
+		{"alice", "0A", "x/;w /tmp/x"},
+		{"alice", "0A", "a\tb"},
+		{"alice", "0A", "a\nb"},
+	}
+	for _, c := range cases {
+		if err := validateCertAction(c[0], c[1], c[2]); err == nil {
+			t.Errorf("validateCertAction(%q, %q, %q): expected an error", c[0], c[1], c[2])
+		}
+	}
+}
+
+func TestRenewCertificate_InvalidLocalIP(t *testing.T) {
+	// The check runs before renew.sh, so no script is needed here
+	cases := []string{"", "x", "10.0.0.1/d", "dynamic.pool\tx", "10.0.0.1 ", "dynamic"}
+	for _, ip := range cases {
+		err := RenewCertificate("alice", ip, "0A", "none")
+		if err == nil || err.Error() != "invalid local IP" {
+			t.Errorf("RenewCertificate with localip %q: want error %q, got %v", ip, "invalid local IP", err)
 		}
 	}
 }
