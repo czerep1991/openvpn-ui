@@ -24,3 +24,6 @@ server/
 # Fork: local notes with details of the deployment, the repository is public
 /CLAUDE.md
 /docs/tasks/
+
+# Fork: demo instance of docs/screenshots/demo-env.sh (PKI, credentials)
+docs/screenshots/.demo/

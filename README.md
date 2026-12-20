@@ -1,5 +1,55 @@
 # OpenVPN UI
 
+<!-- czerep1991 fork: this section is the fork's own, the rest of the README is upstream's. -->
+## About this fork
+
+[![release](https://img.shields.io/github/v/release/czerep1991/openvpn-ui?sort=semver&label=release&style=flat-square&logo=github&color=44cc11)](https://github.com/czerep1991/openvpn-ui/releases/latest) [![build](https://img.shields.io/github/actions/workflow/status/czerep1991/openvpn-ui/build.yml?branch=main&label=build%20%26%20scan&style=flat-square&logo=githubactions&logoColor=white)](https://github.com/czerep1991/openvpn-ui/actions/workflows/build.yml)
+
+[czerep1991/openvpn-ui](https://github.com/czerep1991/openvpn-ui) follows
+[OZON08/openvpn-ui](https://github.com/OZON08/openvpn-ui) and keeps the difference small: a
+patched image that is rebuilt every week, plus a few fixes of its own. It adds no features of its
+own. Fork releases and their changes are in [CHANGELOG-fork.md](CHANGELOG-fork.md), the list of
+patches with their reasons is in [docs/patches.md](docs/patches.md) (in Polish). Feature requests
+belong upstream.
+
+**Image:** `ghcr.io/czerep1991/openvpn-ui`, `linux/amd64` only. Each build passes `go vet`, the
+tests, `govulncheck`, a start test and a Trivy gate (no critical vulnerability with a fix) before
+it is published.
+
+| Tag | Content | Rebuilt |
+|---|---|---|
+| `1.0.0`, `1.0`, `1`, `stable` | newest fork release | every week, same code |
+| `latest` | current `main` | on every merge and every week |
+| `sha-<commit>` | one commit of `main` | when the weekly build hits the same commit |
+
+To use it, replace the `openvpn-ui` image in [docs/docker-compose.yml](docs/docker-compose.yml):
+
+```yaml
+    openvpn-ui:
+        image: ghcr.io/czerep1991/openvpn-ui:1
+```
+
+The rest of the setup is the same as upstream: OpenVPN server image
+[`ozon08/openvpn-server`](https://hub.docker.com/r/ozon08/openvpn-server), the management socket
+in `./run`, and the volumes from the compose file.
+
+### Screenshots
+
+Taken from [demo-env.sh](docs/screenshots/demo-env.sh) with made-up certificates and two test
+clients, see [docs/screenshots](docs/screenshots/README.md).
+
+| | |
+|---|---|
+| ![Home with connected clients](docs/images/fork/OpenVPN-UI-Home.png) | ![Home, dark theme](docs/images/fork/dark/OpenVPN-UI-Home.png) |
+| ![Certificates](docs/images/fork/OpenVPN-UI-Certs.png) | ![Certificates, dark theme](docs/images/fork/dark/OpenVPN-UI-Certs.png) |
+| ![Monitor, sessions](docs/images/fork/OpenVPN-UI-Monitor-Sessions.png) | ![Monitor, traffic per user](docs/images/fork/OpenVPN-UI-Monitor-Users.png) |
+| ![OpenVPN server log, dark theme](docs/images/fork/dark/OpenVPN-UI-Logs.png) | ![OpenVPN UI settings](docs/images/fork/OpenVPN-UI-Settings.png) |
+| ![Login, dark theme](docs/images/fork/dark/OpenVPN-UI-Login.png) | |
+
+---
+
+*Upstream README follows.*
+
 > **Security-hardened fork of [d3vilh/openvpn-ui](https://github.com/d3vilh/openvpn-ui),
 > maintained by [OZON08](https://github.com/OZON08).** Critical/high vulnerabilities
 > fixed, dependencies updated, build reliability improved, plus new features such as
