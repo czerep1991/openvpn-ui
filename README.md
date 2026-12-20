@@ -10,7 +10,7 @@
 patched image that is rebuilt every week, plus a few fixes of its own. It adds no features of its
 own. Fork releases and their changes are in [CHANGELOG-fork.md](CHANGELOG-fork.md), the list of
 patches with their reasons is in [docs/patches.md](docs/patches.md). Feature requests
-belong upstream.
+belong upstream. Security issues are reported privately, see [SECURITY.md](SECURITY.md).
 
 **Image:** `ghcr.io/czerep1991/openvpn-ui`, `linux/amd64` only. Each build passes `go vet`, the
 tests, `govulncheck`, a start test and a Trivy gate (no critical vulnerability with a fix) before

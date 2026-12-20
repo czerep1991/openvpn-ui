@@ -27,7 +27,8 @@ Fork: `origin` = `czerep1991/openvpn-ui`, `upstream` = `OZON08/openvpn-ui` (push
    - `go.mod`, `go.sum`, `vendor/`: do not fix them by hand, resolve `go.mod` to the higher versions and regenerate (step 4);
    - `.gitignore`: keep the `!.claude/skills/` exception;
    - `CHANGELOG.md`: CI takes the version of the `main` image tag from the first heading `## [<digit>…]`. A `## [Unreleased]` heading is skipped, so the tag would name the previous release. If upstream introduces one, fix the `Version` step in `build.yml`;
-   - `README.md`: keep the fork section `About this fork` at the top, take the rest from upstream.
+   - `README.md`: keep the fork section `About this fork` at the top, take the rest from upstream;
+   - `SECURITY.md`: if upstream adds its own, keep the fork's, because it names the fork's channel and supported versions.
 4. Dependencies and the Go version. **The `go` directive in `go.mod` and the `golang` image in `Dockerfile.ci` must have the same version**, because Dependabot bumps them separately:
    ```bash
    timeout 900 docker run --rm --memory 4g -u $(id -u):$(id -g) -e HOME=/tmp -e GOPATH=/tmp/go -e GOCACHE=/tmp/gocache \
