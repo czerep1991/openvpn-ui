@@ -1,6 +1,6 @@
 # Pulling in upstream (OZON08)
 
-Fork: `origin` = `czerep1991/openvpn-ui`, `upstream` = `OZON08/openvpn-ui` (pushing to `upstream` is disabled: `git remote set-url --push upstream DISABLED`). Upstream changes come in through a **merge**, without rebasing and without rewriting history. Skill: `.claude/skills/upstream-sync`.
+Fork: `origin` = `czerep1991/openvpn-ui`, `upstream` = `OZON08/openvpn-ui` (pushing to `upstream` is disabled: `git remote set-url --push upstream DISABLED`). Upstream changes come in through a **merge**, without rebasing and without rewriting history.
 
 ## When
 
@@ -25,7 +25,7 @@ Fork: `origin` = `czerep1991/openvpn-ui`, `upstream` = `OZON08/openvpn-ui` (push
    - `.github/workflows/docker-build*.yml`, `dockerhub-description.yml`: keep the line `if: github.repository == 'OZON08/openvpn-ui'`, take the rest from upstream;
    - `Dockerfile.ci`: keep the `FROM …@sha256:…` pins and `apk upgrade`. If upstream bumped Go or Alpine, take the higher version and its new digest (`docker buildx imagetools inspect alpine:3.x.y`);
    - `go.mod`, `go.sum`, `vendor/`: do not fix them by hand, resolve `go.mod` to the higher versions and regenerate (step 4);
-   - `.gitignore`: keep the `!.claude/skills/` exception;
+   - `.gitignore`: keep the fork's entries (`.claude/`, `/CLAUDE.md`, `/docs/tasks/`, `docs/screenshots/.demo/`);
    - `CHANGELOG.md`: CI takes the version of the `main` image tag from the first heading `## [<digit>…]`. A `## [Unreleased]` heading is skipped, so the tag would name the previous release. If upstream introduces one, fix the `Version` step in `build.yml`;
    - `README.md`: keep the fork section `About this fork` at the top, take the rest from upstream;
    - `SECURITY.md`: if upstream adds its own, keep the fork's, because it names the fork's channel and supported versions.
@@ -43,7 +43,7 @@ Fork: `origin` = `czerep1991/openvpn-ui`, `upstream` = `OZON08/openvpn-ui` (push
    .github/scripts/smoke-test.sh openvpn-ui-sync:test
    ```
 6. Review the upstream changes in security-relevant files: login and sessions, CSRF, roles, `build/assets/*.sh`, `easyrsa-tools.lib`, `start.sh`. They need a human review, even when the merge had no conflicts. Pass changes of `start.sh` (permissions in `/etc/openvpn`) and of the mounts on to the deployment repository.
-7. Merge commit (`chore: merge upstream OZON08/main <short SHA>`, footer `Refers to <task ID>`), push the branch and open a PR to `czerep1991/openvpn-ui:main`. Make sure the PR does not go to OZON08 (`gh pr create --repo czerep1991/openvpn-ui --base main`). After the PR is merged, `build.yml` publishes a new `latest` image. Add the merge to `[Unreleased]` in `CHANGELOG-fork.md` and release it with the `release` skill.
+7. Merge commit (`chore: merge upstream OZON08/main <short SHA>`, footer `Refers to <task ID>`), push the branch and open a PR to `czerep1991/openvpn-ui:main`. Make sure the PR does not go to OZON08 (`gh pr create --repo czerep1991/openvpn-ui --base main`). After the PR is merged, `build.yml` publishes a new `latest` image. Add the merge to `[Unreleased]` in `CHANGELOG-fork.md` and release it as a new tag `vX.Y.Z` with its own section in `CHANGELOG-fork.md`.
 
 ## What blocks publishing
 
@@ -65,4 +65,4 @@ A failed cron run gives no other signal than the GitHub Actions email. Turn on n
 
 ## Image after a merge
 
-`build.yml` on `main` publishes `ghcr.io/czerep1991/openvpn-ui:<version from CHANGELOG>-<YYYYMMDD>`, `:latest` and `:sha-<commit>`. A release tag `vX.Y.Z` publishes `:X.Y.Z`, `:X.Y`, `:X` and `:stable` (skill `release`). The digest is in the summary of the workflow run and in the release notes. Deployments should pin the digest.
+`build.yml` on `main` publishes `ghcr.io/czerep1991/openvpn-ui:<version from CHANGELOG>-<YYYYMMDD>`, `:latest` and `:sha-<commit>`. A release tag `vX.Y.Z` publishes `:X.Y.Z`, `:X.Y`, `:X` and `:stable`. The digest is in the summary of the workflow run and in the release notes. Deployments should pin the digest.
