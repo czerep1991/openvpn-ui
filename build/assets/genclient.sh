@@ -114,15 +114,14 @@ if [[ ! -z $TFA_NAME ]] && [[ $TFA_NAME != "none" ]]; then
     # QRCODE STRING
     QRSTRING="otpauth://totp/$TFA_ISSUER:$TFA_NAME?secret=$BASE32"
 
-    # QR code for user to pass to Google Authenticator or OpenVPN-UI
-    echo "User String for QR:"
-    echo $QRSTRING
+    # QR code for user to pass to Google Authenticator or OpenVPN-UI.
+    # It holds the secret: only the UI reads it, and the script does not print it.
+    install -m 600 /dev/null "$OPENVPN_DIR/clients/$CERT_NAME.png"
+    /opt/scripts/qrencode "$QRSTRING" > "$OPENVPN_DIR/clients/$CERT_NAME.png"
 
-    /opt/scripts/qrencode "$QRSTRING" > $OPENVPN_DIR/clients/$CERT_NAME.png
-
-    # New string for secrets file
-    echo "oath.secrets entry for BackEnd:"
-    echo "$TFA_NAME:$USERHASH" | tee -a $OATH_SECRETS
+    # New entry of the secrets file. OpenVPN reads this file for the 2FA check.
+    echo "$TFA_NAME:$USERHASH" >> "$OATH_SECRETS"
+    echo "2FA secret added for $TFA_NAME"
 
     else
     echo 'No 2FA specified. exiting'

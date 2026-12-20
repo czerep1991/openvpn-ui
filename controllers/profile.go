@@ -175,6 +175,15 @@ func (c *ProfileController) Create() {
 		return
 	}
 
+	// The user is created by name, so a taken name would do nothing without a message
+	var existingNameUser models.User
+	if nameErr := o.QueryTable("user").Filter("Name", user.Name).One(&existingNameUser); nameErr == nil {
+		flash.Warning(c.T("A user with name \"%s\" already exists!"), user.Name)
+		flash.Store(&c.Controller)
+		c.List()
+		return
+	}
+
 	var existingEmailUser models.User
 	if emailErr := o.QueryTable("user").Filter("Email", user.Email).One(&existingEmailUser); emailErr == nil {
 		flash.Warning(c.T("A user with email \"%s\" already exists!"), user.Email)
@@ -285,13 +294,7 @@ func (c *ProfileController) DeleteUser() {
 		return
 	}
 
-	if err := models.RemoveUserAssignments(user.Id); err != nil {
-		logs.Error("Failed to remove the certificates of user \""+user.Login+"\":", err)
-		flash.Error(c.T("Failed to delete user \"%s\" profile"), user.Login)
-		c.redirectWithFlash(flash, target)
-		return
-	}
-	if _, err := o.Delete(&user); err != nil {
+	if err := models.DeleteUserWithAssignments(&user); err != nil {
 		logs.Error("Failed to delete user \""+user.Login+"\" profile:", err)
 		flash.Error(c.T("Failed to delete user \"%s\" profile"), user.Login)
 		c.redirectWithFlash(flash, target)

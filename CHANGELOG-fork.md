@@ -33,6 +33,18 @@ while the code stays the same. The digest of the first build is in the release n
   administrators. Before, every logged-in user could load the QR code of any certificate.
 - The login gives the session a new id and a new CSRF token, so a session id planted before the
   login is worthless.
+- The 2FA QR code is saved with mode `600`, and `genclient.sh` no longer prints the secret.
+
+### Fixed
+
+- Certificate actions run one at a time. Two at once failed silently, because EasyRSA locks the
+  PKI: of four certificates created at the same time, three were missing.
+- A failed revoke, renew or remove shows its error instead of a plain reload. A failed revoke
+  restores `pki/index.txt`, so the record keeps its name, local IP and 2FA name.
+- Removing the last certificate of a name removes its static IP file. A new certificate of the
+  same name got the old address.
+- Deleting a user and its certificate assignments happens in one transaction. Creating a user with
+  a name that is taken shows a warning instead of doing nothing.
 - Removing the last certificate of a name deletes only its own 2FA secret. The name was used as a
   regex, so `none` of a certificate without 2FA, or a name with `.`, deleted the secrets of other
   users too.

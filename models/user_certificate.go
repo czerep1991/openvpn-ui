@@ -1,6 +1,7 @@
 package models
 
 import (
+	"context"
 	"fmt"
 
 	"github.com/beego/beego/v2/client/orm"
@@ -66,10 +67,21 @@ func RemoveCertAssignments(certName string) error {
 
 // TransferCert atomically removes a cert assignment from one user and assigns it
 // to another. If toUserID already has the assignment, only the source is removed.
-// RemoveUserAssignments removes the certificates of a user, before the user is deleted.
-func RemoveUserAssignments(userID int64) error {
-	_, err := orm.NewOrm().QueryTable(new(UserCertificate)).Filter("UserId", userID).Delete()
-	return err
+// DeleteUserWithAssignments deletes a user and its certificate assignments together.
+func DeleteUserWithAssignments(user *User) error {
+	return orm.NewOrm().DoTx(func(ctx context.Context, tx orm.TxOrmer) error {
+		if _, err := tx.QueryTable(new(UserCertificate)).Filter("UserId", user.Id).Delete(); err != nil {
+			return err
+		}
+		n, err := tx.Delete(user)
+		if err != nil {
+			return err
+		}
+		if n == 0 {
+			return orm.ErrNoRows
+		}
+		return nil
+	})
 }
 
 // RemoveOrphanAssignments removes certificates of users that no longer exist. Earlier

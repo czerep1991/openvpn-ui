@@ -224,8 +224,8 @@ func (c *CertificatesController) Revoke() {
 	tfaname := c.GetString(":tfaname")
 	if err := lib.RevokeCertificate(name, serial, tfaname); err != nil {
 		logs.Error(err)
-		//flash.Error(err.Error())
-		//flash.Store(&c.Controller)
+		// Without it a failed revocation looked like a page reload
+		flash.Error(c.T("Revoking the certificate \"%s\" failed: %s"), name, err.Error())
 	} else {
 		flash.Success(c.T("Success! Certificate for the name \"%s\" and serial \"%s\" has been revoked"), name, serial)
 		models.WriteAuditLog(c.Userinfo.Id, c.Userinfo.Login, "cert.revoke", name, "", c.Ctx.Input.IP())
@@ -255,8 +255,8 @@ func (c *CertificatesController) Burn() {
 	logs.Info("Controller: Burning certificate with parameters: CN=%s, serial=%s, tfaname=%s", CN, serial, tfaname)
 	if err := lib.BurnCertificate(CN, serial, tfaname); err != nil {
 		logs.Error(err)
-		//flash.Error(err.Error())
-		//flash.Store(&c.Controller)
+		// Without it a failed revocation looked like a page reload
+		flash.Error(c.T("Removing the certificate \"%s\" failed: %s"), CN, err.Error())
 	} else {
 		flash.Success(c.T("Success! Certificate for the name \"%s\" and serial \"%s\" has been removed"), CN, serial)
 		models.WriteAuditLog(c.Userinfo.Id, c.Userinfo.Login, "cert.burn", CN, "", c.Ctx.Input.IP())
@@ -280,8 +280,8 @@ func (c *CertificatesController) Renew() {
 	tfaname := c.GetString(":tfaname")
 	if err := lib.RenewCertificate(name, localip, serial, tfaname); err != nil {
 		logs.Error(err)
-		//flash.Error(err.Error())
-		//flash.Store(&c.Controller)
+		// Without it a failed revocation looked like a page reload
+		flash.Error(c.T("Renewing the certificate \"%s\" failed: %s"), name, err.Error())
 	} else {
 		flash.Success(c.T("Success! Certificate for the name \"%s\" and IP \"%s\" and Serial \"%s\" has been renewed"), name, localip, serial)
 		models.WriteAuditLog(c.Userinfo.Id, c.Userinfo.Login, "cert.renew", name, "", c.Ctx.Input.IP())

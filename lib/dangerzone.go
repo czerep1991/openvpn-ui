@@ -25,7 +25,7 @@ func DeletePKI(name string) error {
 	cmd := exec.Command("/bin/bash", "/opt/scripts/remove.sh", name)
 	cmd.Dir = state.GlobalCfg.OVConfigPath
 	cmd.Env = buildOpenVPNEnv()
-	output, err := cmd.CombinedOutput()
+	output, err := runPKIScript(cmd)
 	if err != nil {
 		logs.Debug(string(output))
 		logs.Error(err)
@@ -41,7 +41,7 @@ func InitPKI(name string) error {
 	cmd := exec.Command("/bin/bash", "/opt/scripts/generate_ca_and_server_certs.sh", name)
 	cmd.Dir = state.GlobalCfg.OVConfigPath
 	cmd.Env = buildOpenVPNEnv()
-	output, err := cmd.CombinedOutput()
+	output, err := runPKIScript(cmd)
 	if err != nil {
 		logs.Debug(string(output))
 		logs.Error(err)

@@ -22,21 +22,35 @@ func TestDeletedUserIdIsNotReused(t *testing.T) {
 	}
 }
 
-func TestRemoveUserAssignments(t *testing.T) {
-	if err := AssignCert(9001, "ua-laptop"); err != nil {
+func TestDeleteUserWithAssignments(t *testing.T) {
+	gone := &User{Login: "del-a", Name: "Del A", Email: "del-a@example.com"}
+	kept := &User{Login: "del-b", Name: "Del B", Email: "del-b@example.com"}
+	for _, u := range []*User{gone, kept} {
+		if err := u.Insert(); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if err := AssignCert(gone.Id, "del-laptop"); err != nil {
 		t.Fatal(err)
 	}
-	if err := AssignCert(9002, "ua-phone"); err != nil {
+	if err := AssignCert(kept.Id, "del-phone"); err != nil {
 		t.Fatal(err)
 	}
-	if err := RemoveUserAssignments(9001); err != nil {
+	if err := DeleteUserWithAssignments(gone); err != nil {
 		t.Fatal(err)
 	}
-	if certs, _ := CertsForUser(9001); len(certs) != 0 {
-		t.Errorf("user 9001 still has %v", certs)
+	if err := (&User{Id: gone.Id}).Read("Id"); err == nil {
+		t.Error("the user still exists")
 	}
-	if certs, _ := CertsForUser(9002); !slices.Equal(certs, []string{"ua-phone"}) {
-		t.Errorf("user 9002: got %v, want [ua-phone]", certs)
+	if certs, _ := CertsForUser(gone.Id); len(certs) != 0 {
+		t.Errorf("the deleted user still has %v", certs)
+	}
+	if certs, _ := CertsForUser(kept.Id); !slices.Equal(certs, []string{"del-phone"}) {
+		t.Errorf("other user: got %v, want [del-phone]", certs)
+	}
+	// A user that no longer exists is an error, and nothing else is removed
+	if err := DeleteUserWithAssignments(gone); err == nil {
+		t.Error("deleting a missing user: want an error")
 	}
 }
 
