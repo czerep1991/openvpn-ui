@@ -24,9 +24,29 @@ The target instance must be reachable from the machine running the script
 and the user you log in as must be able to reach every captured page
 (Monitor, Logs, Settings, Maintenance — admin account recommended).
 
+## Fork: demo instance and README screenshots
+
+The fork's README uses [../images/fork/](../images/fork/), taken from a throwaway demo with
+made-up certificates and two connected test clients. Never use a real instance, the repo is
+public.
+
+```bash
+cd docs/screenshots
+./demo-env.sh up "$PWD/.demo"               # needs Docker, /dev/net/tun; writes .demo/.env
+set -a; . .demo/.env; set +a
+OUT_DIR=../images/fork SCALE=1 node capture.mjs
+OUT_DIR=../images/fork/dark COLOR_SCHEME=dark SCALE=1 node capture.mjs
+./demo-env.sh down "$PWD/.demo"
+```
+
+Commit only the images the README references. Extra variables of `capture.mjs`: `OUT_DIR`
+(relative to the script, default `../images`), `COLOR_SCHEME` (`light` or `dark`), `SCALE`
+(device pixel ratio, default 2) and `LOCALE` (default `en-US`). `demo-env.sh` takes `UI_IMAGE`,
+`SERVER_IMAGE` and `UI_PORT`.
+
 ## What gets captured
 
-One PNG per view, full-page, at 1400x900 @ 2x DPR:
+One PNG per view, the whole page height at 1400 px width @ 2x DPR:
 
 - Login screen (pre-auth)
 - Home, Certificates, Logs, Settings, Profile

@@ -15,8 +15,6 @@ import { dirname, resolve } from 'node:path';
 import { readFileSync, existsSync } from 'node:fs';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
-const outDir = resolve(__dirname, '..', 'images');
-await mkdir(outDir, { recursive: true });
 
 // Minimal .env loader so this script has no extra deps beyond playwright.
 const envFile = resolve(__dirname, '.env');
@@ -26,6 +24,11 @@ if (existsSync(envFile)) {
     if (m && !(m[1] in process.env)) process.env[m[1]] = m[2].replace(/^["']|["']$/g, '');
   }
 }
+
+// OUT_DIR is relative to this script. COLOR_SCHEME (light|dark) drives the
+// UI's "auto" theme, SCALE the device pixel ratio, LOCALE the UI language.
+const outDir = resolve(__dirname, process.env.OUT_DIR || '../images');
+await mkdir(outDir, { recursive: true });
 
 const UI_URL = process.env.UI_URL || 'http://localhost:8080';
 const UI_USER = process.env.UI_USER;
@@ -55,7 +58,9 @@ const views = [
 const browser = await chromium.launch();
 const context = await browser.newContext({
   viewport: { width: 1400, height: 900 },
-  deviceScaleFactor: 2,
+  deviceScaleFactor: Number(process.env.SCALE || 2),
+  colorScheme: process.env.COLOR_SCHEME || 'light',
+  locale: process.env.LOCALE || 'en-US',
 });
 const page = await context.newPage();
 
@@ -79,7 +84,13 @@ for (const v of views) {
     await page.click(`a[href="${v.tab}"]`);
     await page.waitForTimeout(350); // tab fade-in
   }
-  await page.screenshot({ path: resolve(outDir, v.file), fullPage: true });
+  // fullPage leaves the fixed sidebar over the content of pages with an editor
+  // (CodeMirror), so grow the viewport to the page height instead.
+  const height = await page.evaluate(() => document.documentElement.scrollHeight);
+  await page.setViewportSize({ width: 1400, height: Math.max(900, height) });
+  await page.waitForTimeout(300);
+  await page.screenshot({ path: resolve(outDir, v.file) });
+  await page.setViewportSize({ width: 1400, height: 900 });
   console.log(`  wrote ${v.file}`);
 }
 
