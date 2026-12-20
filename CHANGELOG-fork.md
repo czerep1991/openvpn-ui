@@ -14,6 +14,13 @@ while the code stays the same. The digest of the first build is in the release n
 
 ## [Unreleased]
 
+## [1.0.2] - 2026-12-20
+
+Security release, based on upstream `main` at
+[`43543c7`](https://github.com/OZON08/openvpn-ui/commit/43543c7) like 1.0.1. Update from 1.0.x
+without changes to the deployment. Certificates whose names start with `.` or `-` can no longer
+be managed in the UI.
+
 ### Added
 
 - `SECURITY.md`: supported versions and private vulnerability reporting through GitHub.
@@ -34,6 +41,9 @@ while the code stays the same. The digest of the first build is in the release n
 - The login gives the session a new id and a new CSRF token, so a session id planted before the
   login is worthless.
 - The 2FA QR code is saved with mode `600`, and `genclient.sh` no longer prints the secret.
+- Removing the last certificate of a name deletes only its own 2FA secret. The name was used as a
+  regex, so `none` of a certificate without 2FA, or a name with `.`, deleted the secrets of other
+  users too.
 
 ### Fixed
 
@@ -45,9 +55,6 @@ while the code stays the same. The digest of the first build is in the release n
   same name got the old address.
 - Deleting a user and its certificate assignments happens in one transaction. Creating a user with
   a name that is taken shows a warning instead of doing nothing.
-- Removing the last certificate of a name deletes only its own 2FA secret. The name was used as a
-  regex, so `none` of a certificate without 2FA, or a name with `.`, deleted the secrets of other
-  users too.
 
 ## [1.0.1] - 2026-12-20
 
@@ -99,6 +106,7 @@ monitoring with optional InfluxDB export.
   updated through Dependabot. `apk upgrade` in the final stage still pulls package fixes into
   every rebuild.
 
-[Unreleased]: https://github.com/czerep1991/openvpn-ui/compare/v1.0.1...HEAD
+[Unreleased]: https://github.com/czerep1991/openvpn-ui/compare/v1.0.2...HEAD
+[1.0.2]: https://github.com/czerep1991/openvpn-ui/compare/v1.0.1...v1.0.2
 [1.0.1]: https://github.com/czerep1991/openvpn-ui/compare/v1.0.0...v1.0.1
 [1.0.0]: https://github.com/czerep1991/openvpn-ui/releases/tag/v1.0.0

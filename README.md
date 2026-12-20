@@ -18,7 +18,7 @@ it is published.
 
 | Tag | Content | Rebuilt |
 |---|---|---|
-| `1.0.1`, `1.0`, `1`, `stable` | newest fork release | every week, same code |
+| `1.0.2`, `1.0`, `1`, `stable` | newest fork release | every week, same code |
 | `latest` | current `main` | on every merge and every week |
 | `sha-<commit>` | one commit of `main` | when the weekly build hits the same commit |
 
